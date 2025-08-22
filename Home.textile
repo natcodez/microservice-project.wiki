@@ -1,0 +1,224 @@
+
+# 📖 Microservice-Based Recipe App – Full Documentation Summary
+
+## 1. Project Overview
+
+The **Microservice-Based Recipe App** is a learning project demonstrating:
+
+* Microservice architecture
+* RESTful APIs with **FastAPI**
+* JWT authentication with **python-jose**
+* SQLite databases for persistent storage
+* Containerization with **Docker & Docker Compose**
+* A simple **frontend** to interact with microservices
+
+**Goal**: Build an independent, modular system where each microservice has its own responsibility, and all services communicate via HTTP APIs.
+
+
+
+## 2. Architecture
+
+### Services
+
+| Service        | Port | Responsibility                        | Database   |
+| -------------- | ---- | ------------------------------------- | ---------- |
+| auth-service   | 5000 | Handles authentication, JWT issuance  | users.db   |
+| recipe-service | 4000 | Manages recipes (CRUD, auth required) | recipes.db |
+
+### Frontend
+
+* `menu.html` served via a simple static server (`http-server`)
+* Handles login, token storage, and API calls to microservices
+
+### Flow Diagram (Conceptual)
+
+```
+User
+ │
+ ▼
+Frontend (menu.html)
+ │
+ │ POST /token
+ ▼
+Auth Service (5000) --- JWT --> Frontend
+ │
+ │ GET/POST /recipes (with JWT)
+ ▼
+Recipe Service (4000) --- SQLite DB
+```
+
+
+
+## 3. Phase-by-Phase Summary
+
+### **Phase 1 – Recipe Service**
+
+* **Goal**: Build backend for managing recipes
+* **Components**:
+
+  * `backend/recipe_service.py`
+  * `recipes.db` (SQLite)
+* **Endpoints**:
+
+  * `GET /recipes` → fetch all recipes
+  * `POST /recipes` → add a new recipe
+* **Notes**:
+
+  * No authentication yet
+  * Run locally:
+
+    ```bash
+    uvicorn backend.recipe_service:app --reload --port 4000
+    ```
+
+
+
+### **Phase 2 – Frontend**
+
+* **Goal**: Connect frontend with Recipe Service
+* **Components**:
+
+  * `menu.html`
+  * `frontend/` folder for static assets
+* **Features**:
+
+  * View recipes
+  * Add new recipes via HTML form
+* **Local Server**:
+
+  ```bash
+  npx http-server -p 5500
+  ```
+
+  Access: [http://localhost:5500/menu.html](http://localhost:5500/menu.html)
+
+
+
+### **Phase 3 – Authentication Service**
+
+* **Goal**: Secure recipe service with JWT authentication
+* **Components**:
+
+  * `backend/auth_service.py`
+  * `users.db` (SQLite)
+* **Libraries**:
+
+  * `python-jose[cryptography]` → JWT
+  * `passlib[bcrypt]` → password hashing
+* **Endpoints**:
+
+  * `POST /token` → validate credentials, return JWT
+* **Run locally**:
+
+  ```bash
+  uvicorn backend.auth_service:app --reload --port 5000
+  ```
+
+
+
+### **Phase 4 – Integration**
+
+* **Goal**: Ensure frontend fetches JWT from auth-service and uses it for recipe-service requests
+* **Workflow**:
+
+  1. User logs in → Auth Service returns JWT
+  2. Frontend stores JWT
+  3. Recipe API calls include JWT in headers
+* **Example request**:
+
+  ```bash
+  curl -X GET "http://localhost:4000/recipes" \
+       -H "Authorization: Bearer <YOUR_JWT_TOKEN>"
+  ```
+
+
+
+### **Phase 5 – Dockerization**
+
+* **Goal**: Containerize microservices for reproducible environments
+* **Components**:
+
+  * `backend/Dockerfile` (for both services)
+  * `docker-compose.yml` → multi-container orchestration
+* **Commands**:
+
+  ```bash
+  docker-compose up --build
+  ```
+* **Ports**:
+
+  * Auth Service → 5000
+  * Recipe Service → 4000
+
+
+
+## 4. Databases
+
+* **users.db** → stores usernames & hashed passwords
+* **recipes.db** → stores recipes (title, description, etc.)
+* Each service has its **own independent database**, supporting microservice principles.
+
+---
+
+## 5. Running Locally (Quick Start)
+
+### With Python (no Docker)
+
+```bash
+# Auth Service
+uvicorn backend.auth_service:app --reload --port 5000
+
+# Recipe Service
+uvicorn backend.recipe_service:app --reload --port 4000
+
+# Frontend
+npx http-server -p 5500
+```
+
+### With Docker Compose
+
+```bash
+docker-compose down --remove-orphans
+docker-compose up --build
+```
+
+* Auth Service: [http://localhost:5000](http://localhost:5000)
+* Recipe Service: [http://localhost:4000](http://localhost:4000)
+* Frontend: [http://localhost:5500/menu.html](http://localhost:5500/menu.html)
+
+
+
+ 6. Tech Stack
+
+ **Backend**: FastAPI, SQLite, python-jose, passlib
+ **Frontend**: HTML, JS (Fetch API)
+ **Containers**: Docker, Docker Compose
+
+
+
+ 7. Future Work
+
+ User registration / sign-up
+ Role-based access control (admin vs regular users)
+ Update / delete recipe endpoints
+ Move to production-ready database (PostgreSQL/MySQL)
+ Logging & monitoring
+ Cloud deployment (AWS, Render, GCP, Heroku)
+
+
+
+8. Learning Objectives
+
+Understand microservices design & separation of concerns
+Implement secure JWT authentication
+Connect frontend with multiple backend services
+Use Docker for local development & deployment simulation
+
+
+
+9. References
+
+[FastAPI Documentation](https://fastapi.tiangolo.com/)
+[python-jose](https://python-jose.readthedocs.io/en/latest/)
+[Docker & Docker Compose](https://docs.docker.com/)
+[Passlib (bcrypt)](https://passlib.readthedocs.io/en/stable/)
